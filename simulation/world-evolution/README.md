@@ -1,6 +1,6 @@
 # 大陆推演沙盘
 
-[世界模拟](../README.md) · [EXP-0001 复现与边界](../../../docs/experiments/simulation/world-evolution.md) · [地图素材](../../../assets/system/maps/README.md)
+[世界模拟](../README.md) · [EXP-0001 复现与边界](https://github.com/BuildAIWorld/docs/blob/main/experiments/simulation/world-evolution.md) · [地图素材](../../../assets/system/maps/README.md)
 
 在仓库根运行 `npm run experiments:world`，打开 [本地沙盘](http://127.0.0.1:5174/)。点击“创世”从 108 格开始。切换阶段、播放、拖动或缩放地图，点选已探索地块查看局部立体地形。
 
