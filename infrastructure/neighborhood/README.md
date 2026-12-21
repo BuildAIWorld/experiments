@@ -1,5 +1,5 @@
-# 邻里副本
+# Neighborhood replicas
 
-[基础设施实验](../README.md) · [输入与评估](https://github.com/BuildAIWorld/docs/blob/main/experiments/infrastructure/neighborhood.md)
+Run `npm run neighborhood` from the repository root or `node demo.mjs` here. The [demo and assertions](demo.mjs) simulate version registration, neighbor replicas, and visitor caches in memory. No network transport is involved.
 
-模拟内存中的版本登记、邻居副本与访客缓存。未实现网络传输。 从仓库根运行 `npm run neighborhood` 或在本目录执行 `node demo.mjs`。断言和演示入口都在 [demo.mjs](demo.mjs)。
+[Infrastructure](../README.md) · [Inputs and evaluation](https://github.com/BuildAIWorld/docs/blob/main/experiments/infrastructure/neighborhood.md)

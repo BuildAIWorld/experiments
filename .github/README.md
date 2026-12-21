@@ -1,3 +1,3 @@
-# 实验仓协作
+# Experiment automation
 
-[检查工作流](workflows/README.md)使用仓内固定输入，不访问开发者本机数据、兄弟仓或真实链。
+The [workflow](workflows/README.md) uses fixtures from this repository. It requires no personal data, sibling checkouts, or live blockchain.

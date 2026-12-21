@@ -1,3 +1,3 @@
-# 独立验证
+# Standalone verification
 
-[ci.yml](ci.yml) 在推送与拉取请求中以只读权限安装锁定依赖，运行实验测试和沙盘构建，不部署产物。
+On pushes and pull requests, [ci.yml](ci.yml) uses read-only access, installs locked dependencies, runs the experiment tests, and builds the sandbox. It does not deploy the output.

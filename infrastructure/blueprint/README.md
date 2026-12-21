@@ -1,5 +1,5 @@
-# 模块化蓝图
+# Modular building blueprints
 
-[基础设施实验](../README.md) · [输入与评估](https://github.com/BuildAIWorld/docs/blob/main/experiments/infrastructure/blueprint.md)
+Run `npm run blueprint` from the repository root or `node demo.mjs` here. The [demo and assertions](demo.mjs) encode a fixed room and reconstruct its geometry. This format is local to the experiment.
 
-用固定房间样本验证指令编码和几何重建。格式仅供实验使用。 从仓库根运行 `npm run blueprint` 或在本目录执行 `node demo.mjs`。断言和演示入口都在 [demo.mjs](demo.mjs)。
+[Infrastructure](../README.md) · [Inputs and evaluation](https://github.com/BuildAIWorld/docs/blob/main/experiments/infrastructure/blueprint.md)

@@ -1,17 +1,49 @@
-# My AI World 实验
+# My AI World · Experiments
 
-[运行边界](https://github.com/BuildAIWorld/docs/blob/main/development/experiments/README.md)
+[World sandbox](#quick-start) · [Offline demos](#experiments) · [CI](.github/workflows/ci.yml) · [License](#license)
 
-在仓库根目录用 Node.js 24 执行 `npm ci` 安装实验依赖。实验不需要启动 DApp、链节点或世界节点。隔离测试禁止读取 web 入口及 world-node 服务源码。
+What shape does a continent take when players choose where to explore? This repository contains an interactive map and two small simulations for studying world growth, data recovery, and building design. All three run locally on fixed inputs. No wallet, blockchain node, or game server is required.
 
-| 根目录命令 | 用途 |
-| --- | --- |
-| `npm run world` | 启动[大陆推演](simulation/world-evolution/README.md)，访问 [127.0.0.1:5174](http://127.0.0.1:5174/) |
-| `npm run neighborhood` | 运行[邻里副本](infrastructure/neighborhood/README.md) |
-| `npm run blueprint` | 运行[蓝图还原](infrastructure/blueprint/README.md) |
-| `npm run test` | 运行全部实验的离线检查 |
-| `npm run build` | 独立打包沙盘，输出到 simulation/world-evolution/dist |
+## Quick start
 
-[世界模拟](simulation/README.md)和[基础设施](infrastructure/README.md)按研究问题组织。使用模拟数据。正式模块禁止导入实验代码。新增研究项目先确认文档和目录，见[开发约定](AGENTS.md)。
+Use **Node.js 24**, npm, and an SSH identity with access to this repository.
 
-[固定素材](art.json)由[隔离与完整性测试](isolation.test.js)校验。[持续集成](.github/workflows/README.md)在独立检出中运行。依赖由 package-lock.json 固定，其他仓库无需检出。适用许可见 [LICENSE](LICENSE)。
+```sh
+git clone git@github.com:BuildAIWorld/experiments.git
+cd experiments
+npm ci
+npm run world
+```
+
+Open [127.0.0.1:5174](http://127.0.0.1:5174/). The map opens partway through expansion. Select the first stage to return to 12 origins with 9 plots each. Play the simulation, pan or zoom the map, then select a revealed plot to inspect its terrain.
+
+## Experiments
+
+| Experiment | Run from this repository | What to look for |
+| --- | --- | --- |
+| [World evolution](simulation/world-evolution/README.md) | `npm run world` | Expansion stays inside the 256 × 256 starting area until it fills. Compare the outer boundary after steering in different directions. |
+| [Neighborhood replicas](infrastructure/neighborhood/README.md) | `npm run neighborhood` | A neighbor can supply a current copy while its owner is offline. Stale or altered copies are rejected. |
+| [Building blueprints](infrastructure/blueprint/README.md) | `npm run blueprint` | A 214-byte example reconstructs a room from 18 boxes. Repeat the run to compare the output digest. |
+
+These numbers describe the experiment fixtures. The production contracts define the actual world limits and entitlements.
+
+## Verify a result
+
+```sh
+npm test
+npm run build
+```
+
+Tests cover the three experiments, the development server's file boundary, and the [art snapshot](art.json). Vite writes the standalone map to `simulation/world-evolution/dist/`. The [server configuration](vite.config.js) binds to loopback, fixes the port, and disables environment-file loading.
+
+## Contributing
+
+Record the question, seed, input, stopping condition, and expected result in the [experiment catalog](https://github.com/BuildAIWorld/docs/blob/main/experiments/README.md). Keep [simulation](simulation/README.md) and [infrastructure](infrastructure/README.md) examples reproducible with synthetic data. Exclude private player files, credentials, and real transactions.
+
+Production modules must not import these prototypes. See [contributor instructions](AGENTS.md) for the review process.
+
+## License
+
+[GNU GPL v3.0 or later with the Classpath exception 2.0](LICENSE)
+
+`SPDX-License-Identifier: GPL-3.0-or-later WITH Classpath-exception-2.0`
