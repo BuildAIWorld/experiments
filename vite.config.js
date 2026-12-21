@@ -14,12 +14,7 @@ export default defineConfig({
     port: 5174,
     strictPort: true,
     fs: {
-      allow: [
-        root,
-        local('../assets/system/maps/sandbox.js'),
-        local('../assets/system/maps/sandboxRelief.js'),
-        local('../assets/system/static/logo.svg'),
-      ],
+      allow: [root],
       deny: [
         '.env',
         '.env.*',

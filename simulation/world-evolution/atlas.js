@@ -1,5 +1,5 @@
-import logo from '../../../assets/system/static/logo.svg'
-import { paintSky, paintLand } from '../../../assets/system/maps/sandbox.js'
+import logo from './logo.svg'
+import { paintSky, paintLand } from './sandbox.js'
 import {
   N,
   origin,

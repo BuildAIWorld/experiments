@@ -3,6 +3,9 @@
   "version": "0.1.0",
   "private": true,
   "type": "module",
+  "engines": {
+    "node": ">=24"
+  },
   "scripts": {
     "world": "vite",
     "build": "vite build",
@@ -11,6 +14,6 @@
     "test": "node --test isolation.test.js simulation/world-evolution/world.test.js infrastructure/neighborhood/demo.mjs infrastructure/blueprint/demo.mjs"
   },
   "devDependencies": {
-    "vite": "^8.0.0"
+    "vite": "8.4.4"
   }
 }

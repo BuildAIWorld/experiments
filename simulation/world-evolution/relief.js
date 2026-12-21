@@ -1,4 +1,4 @@
-import { drawRelief } from '../../../assets/system/maps/sandboxRelief.js'
+import { drawRelief } from './sandboxRelief.js'
 import { N, explored, elevation, type, hash } from './world.js'
 const canvas = document.querySelector('#model'),
   ctx = canvas.getContext('2d')
