@@ -1,4 +1,5 @@
-import { paintSky, paintLand } from '../../assets/system/maps/sandbox.js'
+import logo from '../../../assets/system/static/logo.svg'
+import { paintSky, paintLand } from '../../../assets/system/maps/sandbox.js'
 import {
   N,
   origin,
@@ -26,6 +27,8 @@ const $ = (s) => document.querySelector(s),
   map = $('#map'),
   g = map.getContext('2d'),
   detail = $('#detail')
+$('#logo').src = logo
+
 function surface(n) {
   const a = document.createElement('canvas')
   a.width = a.height = n

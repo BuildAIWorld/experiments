@@ -1,0 +1,16 @@
+{
+  "name": "@myaiworld/experiments",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "world": "vite",
+    "build": "vite build",
+    "neighborhood": "node infrastructure/neighborhood/demo.mjs",
+    "blueprint": "node infrastructure/blueprint/demo.mjs",
+    "test": "node --test isolation.test.js simulation/world-evolution/world.test.js infrastructure/neighborhood/demo.mjs infrastructure/blueprint/demo.mjs"
+  },
+  "devDependencies": {
+    "vite": "^8.0.0"
+  }
+}

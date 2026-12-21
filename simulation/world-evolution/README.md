@@ -1,5 +1,7 @@
 # 大陆推演沙盘
 
-独立 Canvas 地图与推演实验。浏览器通过 Vite 的 `/atlas/index.html` 访问。此处管理模拟、投影、视图和交互，地形、雾层与树木画法见[地图素材](../../assets/system/maps/README.md)。正式玩法所需的纯算法抽到 game-core，实验参数不作为链上规则。
+[世界模拟](../README.md) · [EXP-0001 复现与边界](../../../docs/experiments/simulation/world-evolution.md) · [地图素材](../../../assets/system/maps/README.md)
 
-[上级目录](../README.md) · [开发约定](../../AGENTS.md)
+在仓库根运行 `npm run experiments:world`，打开 [本地沙盘](http://127.0.0.1:5174/)。点击“创世”从 108 格开始。切换阶段、播放、拖动或缩放地图，点选已探索地块查看局部立体地形。
+
+[world.js](world.js)管理模拟状态和扩张，[atlas.js](atlas.js)管理投影、画布和交互，[relief.js](relief.js)负责局部预览缓存。[world.test.js](world.test.js)验证扩张边界和上限。独立服务及打包配置见 [Vite 配置](../../vite.config.js)。
