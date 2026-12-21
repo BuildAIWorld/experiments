@@ -26,7 +26,8 @@ test('world sandbox only serves its own files and selected system art', async ()
     '../.env',
     '../assets/organizations/README.md',
     '../assets/system/maps/tiles.ts',
-    '../frontend/index.html',
+    '../web/index.html',
+    '../world-node/src/api/server.ts',
     './infrastructure/blueprint/demo.mjs',
     './simulation/world-evolution/.local/private.json',
   ]) {

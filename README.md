@@ -2,7 +2,7 @@
 
 [运行边界](../docs/development/experiments/README.md)
 
-在仓库根目录用 Node.js 24 执行 `npm ci` 安装工作区依赖。实验不需要启动 DApp、链节点或后端。
+在仓库根目录用 Node.js 24 执行 `npm ci` 安装工作区依赖。实验不需要启动 DApp、链节点或世界节点。隔离测试禁止读取 web 入口及 world-node 服务源码。
 
 | 根目录命令 | 用途 |
 | --- | --- |
