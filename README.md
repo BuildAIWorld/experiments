@@ -2,7 +2,7 @@
 
 [World sandbox](#quick-start) · [Offline demos](#experiments) · [CI](.github/workflows/ci.yml) · [License](#license)
 
-What shape does a continent take when players choose where to explore? This repository contains an interactive map and two small simulations for studying world growth, data recovery, and building design. All three run locally on fixed inputs. No wallet, blockchain node, or game server is required.
+What shape does a continent take when players choose where to explore? This repository contains an interactive map and local experiments for studying world growth, data recovery, building design and purchase routes. No wallet, blockchain node, or game server is required.
 
 ## Quick start
 
@@ -24,6 +24,7 @@ Open [127.0.0.1:5174](http://127.0.0.1:5174/). The map opens partway through exp
 | [World evolution](simulation/world-evolution/README.md) | `npm run world` | Expansion stays inside the 256 × 256 starting area until it fills. Compare the outer boundary after steering in different directions. |
 | [Neighborhood replicas](infrastructure/neighborhood/README.md) | `npm run neighborhood` | A neighbor can supply a current copy while its owner is offline. Stale or altered copies are rejected. |
 | [Building blueprints](infrastructure/blueprint/README.md) | `npm run blueprint` | A 214-byte example reconstructs a room from 18 boxes. Repeat the run to compare the output digest. |
+| [Purchase routes](infrastructure/README.md#purchase-routes) | `node infrastructure/purchase.mjs /path/to/node_modules` | Compare exact planning times on compact and dispersed targets. Requires the published package files listed in the guide. |
 
 These numbers describe the experiment fixtures. The production contracts define the actual world limits and entitlements.
 
