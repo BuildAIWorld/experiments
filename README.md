@@ -22,6 +22,8 @@ Open [127.0.0.1:5174](http://127.0.0.1:5174/). The map opens partway through exp
 | Experiment | Run from this repository | What to look for |
 | --- | --- | --- |
 | [World evolution](simulation/world-evolution/README.md) | `npm run world` | Expansion stays inside the 256 × 256 starting area until it fills. Compare the outer boundary after steering in different directions. |
+| [Progressive terrain](simulation/README.md#progressive-terrain) | `npm run terrain` | Compare terrain on the same synthetic frontier. [Water and timing](simulation/README.md#water-levels-and-sample-timing) run offline. |
+| [Full terrain maps](simulation/README.md#full-terrain-maps) | `node simulation/atlas-input.js inputs.json` | Export the historical schedule. Replay surface 6 in a separate installation and inspect both 256 × 256 maps offline. |
 | [Neighborhood replicas](infrastructure/neighborhood/README.md) | `npm run neighborhood` | A neighbor can supply a current copy while its owner is offline. Stale or altered copies are rejected. |
 | [Building blueprints](infrastructure/blueprint/README.md) | `npm run blueprint` | A 214-byte example reconstructs a room from 18 boxes. Repeat the run to compare the output digest. |
 | [Purchase routes](infrastructure/README.md#purchase-routes) | `node infrastructure/purchase.mjs /path/to/node_modules` | Compare exact planning times on compact and dispersed targets. Requires the published package files listed in the guide. |
@@ -35,7 +37,7 @@ npm test
 npm run build
 ```
 
-Tests cover the three experiments, the development server's file boundary, and the [art snapshot](art.json). Vite writes the standalone map to `simulation/world-evolution/dist/`. The [server configuration](vite.config.js) binds to loopback, fixes the port, and disables environment-file loading.
+Tests cover the terrain comparison, the three original experiments, the development server's file boundary, and the [art snapshot](art.json). Vite writes the standalone map to `simulation/world-evolution/dist/`. The [server configuration](vite.config.js) binds to loopback, fixes the port, and disables environment-file loading.
 
 ## Contributing
 
@@ -48,3 +50,5 @@ Production modules must not import these prototypes. See [contributor instructio
 [GNU GPL v3.0 or later with the Classpath exception 2.0](LICENSE)
 
 `SPDX-License-Identifier: GPL-3.0-or-later WITH Classpath-exception-2.0`
+
+[Activity and terrain](simulation/README.md#activity-and-terrain) replays ABI 33 data exports and runs paired offline landscapes. The tests use fixed vectors. No chain or signing keys are needed.
