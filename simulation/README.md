@@ -1,5 +1,19 @@
 # World simulations
 
+## Parallel worlds
+
+[EXP-0009](https://github.com/BuildAIWorld/docs/blob/main/experiments/simulation/activity.md#exp-0009) uses a disposable Node 24.18.0 installation separate from this repository's historical dependencies. Copy [generation](parallel-worlds.mjs), [inference](parallel-stats.py) and [figures](parallel-plots.py) there. For deterministic reproduction use the EXP-0009 kit with package-lock.json, requirements.txt and the audited A0.json. In an empty directory the exact npm inputs can also be installed with `npm install --ignore-scripts --save-exact @myaiworld/game-core@0.8.0 @myaiworld/protocol@0.3.0 historical@npm:@myaiworld/game-core@0.6.0 grid-old@npm:@myaiworld/protocol@0.2.1`. Python 3.12 needs numpy 2.5.5, scipy 1.18.1, scikit-learn 1.10.0 and matplotlib 3.11.2.
+
+```sh
+node parallel-worlds.mjs G 0 63
+node parallel-worlds.mjs --cross
+node parallel-worlds.mjs --outcomes
+OPENBLAS_NUM_THREADS=1 python parallel-stats.py
+python parallel-plots.py
+```
+
+The generator refuses to overwrite groups and checks the installed source digest before applying in-memory ablations. Groups −1 and −2 are pilot inputs. Generation and analysis work offline with synthetic messages and no node, signer or chain SDK. The optional plot step consumes the previously verified A0.json, never a live chain. Statistics and figures replace their own derived outputs. Use a separate run directory for each comparison.
+
 ## Full terrain maps
 
 [EXP-0008](https://github.com/BuildAIWorld/docs/blob/main/experiments/simulation/activity.md#全幅地貌复测) reuses the historical [runner](terrain-run.js) on Node 24. The [fixture exporter](atlas-input.js) runs here with the locked historical packages. Run `node simulation/atlas-input.js inputs.json`. Copy the result, [replay](atlas37.mjs) and [viewer generator](atlas-view.mjs) into a separate installation containing exp8.json and the exact two candidate tarballs archived with EXP-0008. Do not use registry packages in place of those candidates.
