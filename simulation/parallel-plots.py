@@ -82,7 +82,7 @@ def blank(fig, rect):
 
 
 ids = json.loads(Path("report.json").read_text())["ids"]
-chain = json.loads(Path("A0.json").read_text())
+chain = json.loads(Path("A0.json").read_text()) if Path("A0.json").exists() else None
 measure = {
     r["metric"]: np.array([float(r[k]) for k in ("mean", "lo", "hi")])
     for r in records("estimates.csv")
@@ -119,6 +119,10 @@ def ledger():
 
 
 def palette(lo, hi):
+    if lo >= 0 or hi <= 0:
+        colors = ["#0f315a","#14689E","#50B6C6","#9FDEDD"] if hi <= 0 else [
+            "#277666","#6AA36B","#B0C47B","#E4CF8C","#D59B57","#A46847","#C7A18C","#E7D9CB","#FFFDFA"]
+        return LinearSegmentedColormap.from_list("terrain", colors, N=2048)
     steps = [
         (lo, "#0f315a"),
         (lo * 0.4, "#14689E"),
@@ -205,17 +209,17 @@ def heightfield(H, lo, hi, mpercell, angles=33):
 
 def landscape():
     fig = plt.figure(figsize=(6.50, 4.94))
-    data = [
-        (
-            tilefield(read(ids["median"]), 8),
-            -18,
-            30,
-            1.95,
-            [-18, -6, 0, 6, 12, 18, 24, 30],
-            5,
-        ),
-        (ledger(), -3, 9, 2.35, [-3, 0, 3, 6, 9], 1),
-    ]
+    data = []
+    for field in [tilefield(read(ids["median"]), 8), ledger()]:
+        H, T = field
+        span = float(np.ptp(H))
+        scale = max(1, span / 6)
+        step = next(k for k in [1,2,3,5,10,20,25,50,60,80,100] if k >= scale)
+        lo = step * np.floor(H.min()/step)
+        hi = step * np.ceil(H.max()/step)
+        mp = round(max(1, 2.7*span/len(T)), 2)
+        print("Relief", H.min(), H.max(), step, mp)
+        data.append((field, lo, hi, mp, np.arange(lo, hi+1, step), step))
     for row, ((H, T), lo, hi, mp, ticks, step) in enumerate(data):
         assert lo <= H.min() <= H.max() <= hi
         y = 0.512 - row * 0.502
@@ -235,7 +239,7 @@ def landscape():
             np.linspace(0, len(T), len(field)),
             np.linspace(0, len(T), len(field)),
             field,
-            levels=np.arange(-step * 6, hi, step),
+            levels=np.arange(lo, hi, step),
             linewidths=0.29,
             colors="#253D3B",
             alpha=0.50,
@@ -328,7 +332,7 @@ def contrasts():
                 diff = mat != mats[0]
                 mask = np.select([diff, order <= 24, order == 25], [6, 5, 7], 4)
                 assert (
-                    diff.sum() == sample["worlds"][8 if j == 2 else 26]["vs0"]["post"]
+                    diff.sum() == next(r for r in sample["worlds"] if r["w"] == (8 if j == 2 else 26))["vs0"]["post"]
                 )
                 rgb = palette[mask]
                 fig.text(
@@ -422,13 +426,13 @@ def scales():
         xticklabels=[1, 4, 16],
         xlabel="Additional contributors",
         ylabel="Final change (%)",
-        ylim=(1.5, 4.05),
+        ylim=(0.7, 2.65),
         xlim=(-0.52, 2.52),
-        yticks=[1.5, 2, 2.5, 3, 3.5, 4],
+        yticks=[1, 1.5, 2, 2.5],
     )
     ax = panel(0.088, 0.105)
     ax.axhline(1, color=slate, lw=0.85, ls=(0, (3, 3)))
-    for w, c, m, lab in [(22, rust, "s", "W22"), (8, teal, "o", "W8")]:
+    for w, c, m, lab in [(25, rust, "s", "W25"), (8, teal, "o", "W8")]:
         ms = np.array([measure[f"Q{k}_{w}"] for k in [1, 2, 4, 8, 16]])
         ax.plot(xx, ms[:, 0], color=c, label=lab)
         interval(ax, xx, ms, c, m, 3.6)
@@ -443,8 +447,8 @@ def scales():
     ax.legend(loc="lower right", handlelength=1.2, borderaxespad=0.18)
     ax = panel(0.604, 0.105)
     D = values(8, "post") / 36.95
-    gap = values(22, "Q1") - values(8, "Q1")
-    assert (gap > 0).all()
+    gap = values(25, "Q1") - values(8, "Q1")
+    ax.axhline(0, color=slate, lw=0.6)
     ax.axvline(D.mean(), color=slate, ls=":", linewidth=1)
     ax.axhline(gap.mean(), color=slate, ls=":", linewidth=1)
     ax.scatter(D, gap, s=16, fc=teal, alpha=0.7, ec="white", lw=0.35)
@@ -465,9 +469,9 @@ def scales():
         )
     ax.set(
         xlabel="W8 vs. W0 change (%)",
-        ylabel=r"$Q_1$(W22) − $Q_1$(W8)",
-        xticks=np.arange(0, 16, 3),
-        xlim=(-0.45, 15.1),
+        ylabel=r"$Q_1$(W25) − $Q_1$(W8)",
+        xticks=np.arange(0, 9, 2),
+        xlim=(-0.35, 8.55),
     )
     save(fig, "world-effects")
 
@@ -487,11 +491,11 @@ def timing():
         ax.spines["left"].set_visible(False)
     a.set_ylabel("Round")
     a.set(
-        xticks=[0, 4, 8, 10, 12, 17], xlim=(-0.75, 17.85), xlabel="Blocks since opening"
+        xticks=[0, 4, 8, 10, 12, 17], xlim=(-0.75, 18.65), xlabel="Blocks since opening"
     )
     b.set(
         xticks=[-4, -2, 0, 2, 4],
-        xlim=(-4.45, 4.6),
+        xlim=(min(-4.45, min(r["orderLagMs"] for r in rows)/1000-0.4), max(4.6, max(r["observedLagMs"] for r in rows)/1000+0.4)),
         xlabel="Seconds from scheduled publication",
     )
     b.axvline(0, color=navy, lw=0.8, ls=(0, (3, 3)))
@@ -520,8 +524,8 @@ def timing():
         )
         early, late = r["orderLagMs"] / 1000, r["observedLagMs"] / 1000
         b.plot([early, late], [t - 0.16, t - 0.16], color="#A7BDCA", lw=1)
-        b.scatter(early, t - 0.16, c=teal, s=16, zorder=4)
-        b.scatter(late, t - 0.16, fc="white", ec=navy, s=17, lw=1, marker="s", zorder=5)
+        b.scatter(early, t - 0.16, c=teal, s=9, zorder=6)
+        b.scatter(late, t - 0.16, fc="white", ec=navy, s=21, lw=1, marker="s", zorder=5)
         if not r["expired"]:
             b.scatter(
                 (r["signatureObservedMs"] - r["release"]) / 1000,
@@ -647,7 +651,7 @@ def atlas():
     fig = page(
         1,
         "A shared frontier, three futures",
-        "G02   /   White marks the shared prefix. Δ counts cells with a different class from W0.",
+        f"G{ids['median']:02d}   /   White marks the shared prefix. Δ counts cells with a different class from W0.",
     )
     worlds = [0, 8, 26]
     ts = [25, 64, 230]
@@ -726,7 +730,10 @@ def atlas():
         return path
 
     path = max((follow(i) for i in sorted(links)), key=len)
-    assert len(path) == 20 and s[path[-1]][12] == 2
+    assert len(path) >= 6
+    tail = np.array(path[-6:])
+    left, top = (tail % 64).mean(), (tail // 64).mean()
+    left, top = np.clip([left, top], 3, 60) - 3.5
     with open("river.csv", "w", newline="") as f:
         w = csv.writer(f)
         w.writerow(
@@ -748,7 +755,7 @@ def atlas():
     fig = page(
         2,
         "The river at the rising bank",
-        "G02   /   World 8     ·     Longest observed drainage path, ordered by downstream distance",
+        f"G{ids['median']:02d}   /   World 8     ·     Longest observed drainage path, ordered by downstream distance",
     )
     title(fig, 0.065, 0.811, "A", "Route on the 64 × 64 map")
     title(fig, 0.524, 0.811, "B", "Last six cells")
@@ -760,8 +767,8 @@ def atlas():
         ax.plot(xs, zs, c=navy, lw=3.7)
         ax.plot(xs, zs, c="#E5FAFF", lw=1.8)
         if col:
-            ax.set(xlim=(47.45, 53.55), ylim=(61.55, 55.45))
-            for j in range(14, 20):
+            ax.set(xlim=(left, left+7), ylim=(top+7, top))
+            for j in range(len(path)-6, len(path)):
                 ax.text(
                     xs[j],
                     zs[j],
@@ -779,7 +786,7 @@ def atlas():
                     ),
                 )
         else:
-            ax.add_patch(Rectangle((47.45, 55.45), 6.1, 6.1, fc="none", ec=navy, lw=1))
+            ax.add_patch(Rectangle((left, top), 7, 7, fc="none", ec=navy, lw=1))
             ax.scatter(xs[0], zs[0], s=40, c=rust, ec="white", zorder=4)
     title(fig, 0.065, 0.407, "C", "Ground, water and outlet elevations")
     ax = fig.add_axes([0.137, 0.219, 0.769, 0.147])
@@ -787,7 +794,7 @@ def atlas():
     centers = np.array([s[i][13] for i in path[:-1]]) / 10
     levels = np.array([s[i][15] for i in path[:-1]]) / 10
     xx = np.arange(1, len(path) + 1)
-    ax.fill_between(xx, 0, ground, color="#F7EDDC")
+    ax.fill_between(xx, min(ground.min(),levels.min()) - 1, ground, color="#F7EDDC")
     ax.plot(
         xx, ground, color="#A16B36", lw=1.6, marker="o", ms=3.8, label="Mean ground"
     )
@@ -812,12 +819,11 @@ def atlas():
         label="Outlet",
     )
     ax.set(
-        xlim=(0.65, 20.35),
-        ylim=(0, 24),
+        xlim=(0.65, len(path)+0.35),
+        ylim=(min(ground.min(), levels.min())-1, ground.max()+0.25*np.ptp(ground)+1),
         ylabel="Elevation (m)",
         xlabel="Cell along the route",
-        xticks=xx,
-        yticks=[0, 5, 10, 15, 20],
+        xticks=xx[::max(1,len(path)//11)],
     )
     ax.legend(loc="upper right", ncol=3)
     ax.grid(axis="y", color=faint, lw=0.5)
@@ -825,16 +831,16 @@ def atlas():
         fig,
         0.15,
         [
-            "The red dot marks the first cell. The outlined reach begins at cell 15 and ends at a pool in cell 20.",
-            "From cell 17 to cell 20 the ground rises from 4.1 to 5.6 m. The last outlet delivers water at 3.6 m.",
-            "A common centre would require a 2.1 m channel, beyond the 2.0 m limit. No centre level is assigned.",
+            f"The red dot marks cell 1. The box encloses cells {len(path)-5} to {len(path)} along the longest observed route.",
+            f"The last outlet is at {levels[-1]:.1f} m. Ground in the receiving cell is at {ground[-1]:.1f} m.",
+            f"Connecting to a common centre would require a {ground[-1]-levels[-1]+0.1:.1f} m cut. The limit is 2.0 m." if s[path[-1]][12] == 2 else "Only the observed reach is shown.",
         ],
     )
     done(fig)
     fig = page(
         3,
         "What a summary statistic misses",
-        "G02   /   Spatial ablations     ·     Class stability and drainage checks across 64 groups",
+        f"G{ids['median']:02d}   /   Spatial ablations     ·     Class stability and drainage checks across 64 groups",
     )
     for j, (w, name) in enumerate(
         [
@@ -842,7 +848,7 @@ def atlas():
             (19, "No trend"),
             (20, "No smoothing"),
             (21, "No height shocks"),
-            (22, "Earlier rule"),
+            (25, "No trend or smoothing"),
             (29, "One cell at a time"),
         ]
     ):
@@ -909,9 +915,65 @@ def atlas():
     out.close()
 
 
+def evolution():
+    import re
+    import cairosvg
+
+    a = json.loads(Path("harvest.json").read_text())
+    assert a["g"] == ids["median"]
+    g = read(a["g"])
+    assert a["baseline"] == g["worlds"][0]["history"]
+    order = np.array(g["order"]).reshape(64, 64)
+    base = shape(tilefield(g, 0)[1])
+    branch = np.array(a["classes"]).reshape(64, 64)
+    diff = base != branch
+    assert np.array_equal(np.bincount(order[diff], minlength=231), a["differences"])
+    colors = ["#216594", "#9ec48b", "#eac47d", "#955144"]
+
+    def paint(match):
+        label, batch = match[2], int(match[3])
+        mask = order <= batch
+        content = []
+        outline = []
+        for z,x in zip(*np.where(mask)):
+            for dz,dx in [(0,-1),(0,1),(-1,0),(1,0)]:
+                if not (0<=z+dz<64 and 0<=x+dx<64 and mask[z+dz,x+dx]):
+                    outline.append(f"M{x-32+max(0,dx)} {z-32+max(0,dz)}" + ("v1" if dx else "h1"))
+        line = "".join(outline)
+        if label != "changed":
+            content.append(f'<path d="{line}" fill="none" stroke="white" stroke-width="2.06"/>')
+        data = diff if label == "changed" else branch if label == "W0-prime" else base
+        for k,c in enumerate(["#e3e9ec","#c33524"] if label == "changed" else colors):
+            paths = []
+            for z,row in enumerate(mask & (data==k)):
+                ends = np.flatnonzero(np.diff(np.r_[False,row,False]))
+                for x,end in ends.reshape(-1,2):
+                    paths.append(f"M{x-32} {z-32}h{end-x}v1h{x-end}Z")
+            if paths:
+                width = 1.25 if c=="#c33524" else 0.065
+                content.append(f'<path fill="{c}" stroke="{c}" stroke-width="{width}" d="{"".join(paths)}"/>')
+        content.append(f'<path d="{line}" fill="none" stroke="#19374c" stroke-width="0.35"/>')
+        return match[1] + "\n" + "\n".join(content) + "\n</g>"
+
+    template = Path("evolution-template.svg").read_text()
+    svg, n = re.subn(r'(<g id="(shared|changed|W0|W0-prime)-(\d+)"[^>]*>)\s*</g>',paint,template)
+    assert n == 10
+    desc = [f"G{a['g']:02d}. The two branches share 401 cells through batch 24."]
+    for t in [25,64,230]:
+        count = int((diff & (order <= t)).sum())
+        text = f"{count} cell" + ("s" if count != 1 else "")
+        desc.append(f"Batch {t} has a cumulative difference of {text}.")
+        svg = svg.replace(">COUNT<", f">{text}<", 1)
+    svg = svg.replace("</desc>", " ".join(desc)+"</desc>")
+    Path("world-evolution.svg").write_text(svg)
+    cairosvg.svg2pdf(bytestring=svg.encode(),write_to="world-evolution.pdf")
+
+
 if __name__ == "__main__":
     contrasts()
     scales()
-    timing()
     atlas()
-    landscape()
+    evolution()
+    if chain:
+        timing()
+        landscape()

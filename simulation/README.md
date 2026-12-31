@@ -2,17 +2,19 @@
 
 ## Parallel worlds
 
-[EXP-0009](https://github.com/BuildAIWorld/docs/blob/main/experiments/simulation/activity.md#exp-0009) uses a disposable Node 24.18.0 installation separate from this repository's historical dependencies. Copy [generation](parallel-worlds.mjs), [inference](parallel-stats.py) and [figures](parallel-plots.py) there. For deterministic reproduction use the EXP-0009 kit with package-lock.json, requirements.txt and the audited A0.json. In an empty directory the exact npm inputs can also be installed with `npm install --ignore-scripts --save-exact @myaiworld/game-core@0.8.0 @myaiworld/protocol@0.3.0 historical@npm:@myaiworld/game-core@0.6.0 grid-old@npm:@myaiworld/protocol@0.2.1`. Python 3.12 needs numpy 2.5.5, scipy 1.18.1, scikit-learn 1.10.0 and matplotlib 3.11.2.
+[EXP-0009](https://github.com/BuildAIWorld/docs/blob/main/experiments/simulation/activity.md#exp-0009) targets ABI 42, terrain 7 and sampling 5. Use the paper's isolated replication kit, including its locked Game Core 0.9.0 candidate archive, Protocol 0.3.0, Python requirements and blank evolution template. The historical dependencies of the sandbox do not implement this replay. Use Node 24.18.0 and Python 3.12 with Cairo. Copy [generation](parallel-worlds.mjs), [statistics](parallel-stats.py) and [plots](parallel-plots.py) to the kit when testing changes.
 
 ```sh
+npm ci --ignore-scripts
 node parallel-worlds.mjs G 0 63
 node parallel-worlds.mjs --cross
 node parallel-worlds.mjs --outcomes
 OPENBLAS_NUM_THREADS=1 python parallel-stats.py
+node parallel-worlds.mjs --harvest "$(node -p "require('./report.json').ids.median")"
 python parallel-plots.py
 ```
 
-The generator refuses to overwrite groups and checks the installed source digest before applying in-memory ablations. Groups −1 and −2 are pilot inputs. Generation and analysis work offline with synthetic messages and no node, signer or chain SDK. The optional plot step consumes the previously verified A0.json, never a live chain. Statistics and figures replace their own derived outputs. Use a separate run directory for each comparison.
+All nine centres debit the resource pools. The analysis covers the central 64 × 64 window. Each group contains W0–W21 and W23–W29. Look up results by world number, since the historical W22 is absent. The generator pins the replay source before applying in-memory ablations and refuses to overwrite inputs. Negative groups −2 and −1 are pilots. Run each study in a fresh directory. Plots use the audited A0.json when present for timing and measured relief. No simulation script connects to a node or signs transactions.
 
 ## Full terrain maps
 

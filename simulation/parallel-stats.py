@@ -1,4 +1,4 @@
-"""EXP-0009. Summarise the independent PW38 batches in the current directory."""
+"""EXP-0009. Summarise the independent PW42 batches in the current directory."""
 
 import csv
 import gzip
@@ -35,7 +35,8 @@ def audit():
     input_data = []
     for g in range(64):
         group = read(g)
-        assert group["g"] == g and len(group["worlds"]) == 30
+        assert group["g"] == g and [v["w"] for v in group["worlds"]] == [i for i in range(30) if i != 22]
+        worlds = {v["w"]: v for v in group["worlds"]}
         w = group["worlds"][8]
         assert (
             w["changed"] == 16
@@ -43,7 +44,7 @@ def audit():
         )
         assert w["seams"] == w["uphill"] == w["portErrors"] == 0
         for j in [7, 9, 23]:
-            assert group["worlds"][j]["history"] == w["history"]
+            assert worlds[j]["history"] == w["history"]
         d = np.array(w["vs0"]["byBatch"])
         order = np.array(group["order"])
         eight = np.array(group["surfaces"]["8"], dtype=object)
@@ -85,9 +86,8 @@ def audit():
                 last_batch=int(order[stop].max()) if len(stop) else -1,
             )
         )
-        for j, r in enumerate(group["worlds"]):
-            assert r["w"] == j
-            if j not in (22, 29):
+        for j, r in worlds.items():
+            if j != 29:
                 assert r["history"][:25] == w["history"][:25]
             q = r["Q"]
             assert q[0] is not None
@@ -292,7 +292,9 @@ def analyse(table, slices, masks, detail, data):
         for k in ["seams", "driftErrors", "uphill", "portErrors", "broken"]
     )
     for w in range(30):
-        if w not in (22, 29):
+        if w == 22:
+            continue
+        if w != 29:
             add(f"D{w}", D(w))
             add(f"first{w}", v(w, "first") / 16)
             add(f"post8_{w}", v(w, "post_vs8") / 3695)
@@ -315,7 +317,7 @@ def analyse(table, slices, masks, detail, data):
         add(f"Qdelta_{w}", v(w, "Q1") - v(8, "Q1"))
         add(f"full8_{w}", v(w, "full_diff") / 4096)
     add("Qinteraction", v(25, "Q1") - v(20, "Q1") - v(19, "Q1") + v(8, "Q1"))
-    add("Qgain", v(22, "Q1") - v(8, "Q1"))
+    add("Qgain", v(25, "Q1") - v(8, "Q1"))
     add("fineD", v(8, "fine_diff") / 3695)
     add("mae", v(8, "mean_hgap_m"))
     add("K", np.mean([D(j + 3) - D(j) for j in (2, 8, 14)], axis=0))
@@ -360,7 +362,7 @@ def analyse(table, slices, masks, detail, data):
         ids=ids,
         changed_first=sum(v(8, "first") > 0).item(),
         changed_final=sum(main > 0).item(),
-        exact_q_gain=int(sum(v(8, "Q1") < v(22, "Q1"))),
+        exact_q_gain=int(sum(v(8, "Q1") < v(25, "Q1"))),
         median_changes=int(v(8, "post")[m]),
         min_changes=int(v(8, "post").min()),
         target_free=dict(Counter(x[2] for x in data)),
@@ -392,7 +394,7 @@ def analyse(table, slices, masks, detail, data):
                     "driftErrors",
                 ]
             }
-            for w in [8, 22, 24]
+            for w in [8, 25, 24]
         },
     )
     print(report)
@@ -408,7 +410,7 @@ def analyse(table, slices, masks, detail, data):
             "mae",
             "fineD",
             "Q1_8",
-            "Q1_22",
+            "Q1_25",
             "boundarybrier8",
             "priorbrier8",
             "neighboursbrier8",
@@ -496,8 +498,12 @@ def topology():
     for g in range(64):
         a = read(g)
         order = np.array(a["order"]).reshape(64, 64)
-        for w in (8, 22):
-            state = a["worlds"][w]
+        # Genesis has three issuance layers before ordinary coordinate order.
+        def rank(z, x):
+            return order[z, x], abs(z-32) + abs(x-32) if order[z, x] == 0 else 0, z, x
+
+        for w in (8, 25):
+            state = next(r for r in a["worlds"] if r["w"] == w)
             data = np.array(a["surfaces"][str(w)], dtype=object).reshape(64, 64, -1)
             outlets = 0
             if w == 8:
@@ -506,7 +512,7 @@ def topology():
                     i = z + [0, 0, -1, 1][s]
                     j = x + [-1, 1, 0, 0][s]
                     if 0 <= i < 64 and 0 <= j < 64:
-                        assert (order[i, j], i, j) > (order[z, x], z, x)
+                        assert rank(i, j) > rank(z, x)
                         outlets += 1
                 assert outlets + state["open"] == state["wet"]
             for k, d in enumerate([1, 2, 4, 8, 16]):
