@@ -481,64 +481,32 @@ def timing():
     rows = chain["rounds"]
     y = np.arange(1, 11)
     title(fig, 0.001, 0.992, "A", "Execution by block height")
-    title(fig, 0.513, 0.992, "B", "Local observations vs. beacon schedule")
+    title(fig, 0.513, 0.992, "B", "Revealed cells and activity")
     a, b = [fig.add_axes([x, 0.168, 0.414, 0.632]) for x in [0.060, 0.565]]
     for ax in (a, b):
         ax.set(ylim=(10.65, 0.35), yticks=y)
         ax.grid(axis="x", color=faint, lw=0.55)
-        ax.axhspan(8.5, 9.5, fc="#FAEFE5", zorder=-1)
         ax.tick_params(axis="y", length=0)
         ax.spines["left"].set_visible(False)
     a.set_ylabel("Round")
-    a.set(
-        xticks=[0, 4, 8, 10, 12, 17], xlim=(-0.75, 18.65), xlabel="Blocks since opening"
-    )
-    b.set(
-        xticks=[-4, -2, 0, 2, 4],
-        xlim=(min(-4.45, min(r["orderLagMs"] for r in rows)/1000-0.4), max(4.6, max(r["observedLagMs"] for r in rows)/1000+0.4)),
-        xlabel="Seconds from scheduled publication",
-    )
-    b.axvline(0, color=navy, lw=0.8, ls=(0, (3, 3)))
+    a.set(xticks=[0, 2, 4, 5, 8, 9], xlim=(-0.3, 9.7), xlabel="Blocks since opening")
+    b.set(xticks=[0, 16, 32, 48, 64], xlim=(-2, 74), xlabel="Cells revealed")
     for r in rows:
-        t = r["t"]
-        h0 = r["open"]
+        t, h0 = r["t"], r["open"]
         close, end = r["H"] - h0, r["h"] - h0
-        a.plot([0, close], [t, t], c="#93B5C6", lw=2.3, solid_capstyle="round")
+        a.plot([0, close], [t, t], c="#93B5C6", lw=2.3)
         a.plot([close, end], [t, t], c=slate, lw=0.8)
-        a.scatter([close, close + 2], [t, t], marker="s", color=navy, s=13, zorder=3)
-        a.scatter(
-            end,
-            t,
-            c=rust if r["expired"] else teal,
-            marker="X" if r["expired"] else "D",
-            s=19,
-            zorder=4,
-        )
-        a.text(
-            end + 0.65,
-            t,
-            "0" if r["expired"] else f"+{r['added']}",
-            va="center",
-            size=7.2,
-            color=rust if r["expired"] else teal,
-        )
-        early, late = r["orderLagMs"] / 1000, r["observedLagMs"] / 1000
-        b.plot([early, late], [t - 0.16, t - 0.16], color="#A7BDCA", lw=1)
-        b.scatter(early, t - 0.16, c=teal, s=9, zorder=6)
-        b.scatter(late, t - 0.16, fc="white", ec=navy, s=21, lw=1, marker="s", zorder=5)
-        if not r["expired"]:
-            b.scatter(
-                (r["signatureObservedMs"] - r["release"]) / 1000,
-                t + 0.24,
-                color=rust,
-                s=24,
-                lw=0.7,
-                marker="x",
-                zorder=6,
-            )
+        a.scatter(close, t, c=slate, s=14, zorder=3)
+        a.scatter([r["g0"][0]-h0, r["g1"][0]-h0], [t, t], marker="s", color=navy, s=13, zorder=3)
+        a.scatter(end, t, c=teal, marker="D", s=18, zorder=4)
+        amount = r["added"]
+        color = rust if r["count"] else teal if r["n"] else slate
+        b.plot([0, amount], [t, t], c=color, lw=1.6)
+        b.scatter(amount, t, c=color, marker="D" if r["count"] else "s" if r["n"] else "o", s=18, zorder=4)
+        b.text(amount + 2.6, t, str(amount), va="center", size=7.2, color=color)
     for ax, labs in [
-        (a, [("s", navy, "Samples"), ("D", teal, "Reveal"), ("X", rust, "Expiry")]),
-        (b, [("o", teal, "H − 1"), ("s", navy, "H"), ("x", rust, "Signature")]),
+        (a, [("o", slate, "Close"), ("s", navy, "Samples"), ("D", teal, "Reveal")]),
+        (b, [("o", slate, "Empty"), ("s", teal, "Birth"), ("D", rust, "Move")]),
     ]:
         ax.legend(
             handles=[
@@ -549,7 +517,7 @@ def timing():
                     lw=0,
                     ms=4.2,
                     c=c,
-                    mfc="white" if ax == b and m == "s" else c,
+                    mfc=c,
                     label=l,
                 )
                 for m, c, l in labs
@@ -754,7 +722,7 @@ def atlas():
             )
     fig = page(
         2,
-        "The river at the rising bank",
+        "Following the river to the window edge",
         f"G{ids['median']:02d}   /   World 8     ·     Longest observed drainage path, ordered by downstream distance",
     )
     title(fig, 0.065, 0.811, "A", "Route on the 64 × 64 map")
@@ -832,8 +800,8 @@ def atlas():
         0.15,
         [
             f"The red dot marks cell 1. The box encloses cells {len(path)-5} to {len(path)} along the longest observed route.",
-            f"The last outlet is at {levels[-1]:.1f} m. Ground in the receiving cell is at {ground[-1]:.1f} m.",
-            f"Connecting to a common centre would require a {ground[-1]-levels[-1]+0.1:.1f} m cut. The limit is 2.0 m." if s[path[-1]][12] == 2 else "Only the observed reach is shown.",
+            f"Water crosses the last internal edge at {levels[-1]:.1f} m. Ground in the receiving cell is at {ground[-1]:.1f} m.",
+            f"Connecting to a common centre would require a {ground[-1]-levels[-1]+0.1:.1f} m cut. The limit is 2.0 m." if s[path[-1]][12] == 2 else f"The outlet at {s[path[-1]][15]/10:.1f} m leaves the window. The river may continue beyond the map.",
         ],
     )
     done(fig)

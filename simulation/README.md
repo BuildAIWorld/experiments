@@ -2,7 +2,7 @@
 
 ## Parallel worlds
 
-[EXP-0009](https://github.com/BuildAIWorld/docs/blob/main/experiments/simulation/activity.md#exp-0009) targets ABI 42, terrain 7 and sampling 5. Use the paper's isolated replication kit, including its locked Game Core 0.9.0 candidate archive, Protocol 0.3.0, Python requirements and blank evolution template. The historical dependencies of the sandbox do not implement this replay. Use Node 24.18.0 and Python 3.12 with Cairo. Copy [generation](parallel-worlds.mjs), [statistics](parallel-stats.py) and [plots](parallel-plots.py) to the kit when testing changes.
+[EXP-0009](https://github.com/BuildAIWorld/docs/blob/main/experiments/simulation/activity.md#exp-0009) targets ABI 44 and terrain 8. PW43 uses two synthetic runtime outputs, an empty journey digest and ordered activity in blocks H+1 through H+4. In a fresh isolated workspace install the Game Core 0.10.0 candidate archive and Protocol 0.3.0. Use the study’s Python requirements and, for optional plots, its blank evolution template. The historical dependencies of the sandbox do not implement this replay. Use Node 24.18.0 and Python 3.12 with Cairo. Copy [generation](parallel-worlds.mjs), [statistics](parallel-stats.py) and [plots](parallel-plots.py) to the kit when testing changes.
 
 ```sh
 npm ci --ignore-scripts
@@ -14,7 +14,7 @@ node parallel-worlds.mjs --harvest "$(node -p "require('./report.json').ids.medi
 python parallel-plots.py
 ```
 
-All nine centres debit the resource pools. The analysis covers the central 64 × 64 window. Each group contains W0–W21 and W23–W29. Look up results by world number, since the historical W22 is absent. The generator pins the replay source before applying in-memory ablations and refuses to overwrite inputs. Negative groups −2 and −1 are pilots. Run each study in a fresh directory. Plots use the audited A0.json when present for timing and measured relief. No simulation script connects to a node or signs transactions.
+Every batch including the nine centres adds its initial stock to the generated totals. Checkpoints include these totals. PW43 input labels stay fixed for paired comparisons. The analysis covers the central 64 × 64 window. Each group contains W0–W21 and W23–W29. Look up results by world number, since the historical W22 is absent. The generator pins the terrain source before applying in-memory ablations and refuses to overwrite inputs. Negative groups −2 and −1 are pilots. Run each study in a fresh directory. For timing and measured relief, copy expected/A0.json to A0.json in the paper kit. It contains the ABI 43 observations. Keep those records separate from the ABI 44 simulation checkpoints. Read the generated pair in each entry of worlds for the final cumulative wood and ore, including the 72 genesis cells outside the observation window. No simulation script connects to a node or signs transactions.
 
 ## Full terrain maps
 

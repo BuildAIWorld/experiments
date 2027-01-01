@@ -1,4 +1,4 @@
-"""EXP-0009. Summarise the independent PW42 batches in the current directory."""
+"""EXP-0009. Summarise the independent PW43 batches in the current directory."""
 
 import csv
 import gzip

@@ -3,7 +3,7 @@ import { createHash } from 'node:crypto'
 import { readFileSync, writeFileSync } from 'node:fs'
 import { gzipSync } from 'node:zlib'
 import assert from 'node:assert/strict'
-import { replayTerrain7 } from '@myaiworld/game-core'
+import { replayTerrain8 } from '@myaiworld/game-core'
 import { worldId } from '@myaiworld/protocol'
 
 const B = (...args) => args.reduce((h, a) => h.update(a), createHash('blake2s256')).digest()
@@ -14,21 +14,20 @@ const le = (n, w = 4) => {
   return b
 }
 const hex = (b) => b.toString('hex')
-const zero = Buffer.alloc(32),
-  stock = [6400000000, 3200000000]
+const zero = Buffer.alloc(32)
 const shape = (p) => (p.water ? 0 : p.terrain <= 2 ? 1 : p.terrain - 1)
 const index = (x, z) => (x < -32 || z < -32 || x > 31 || z > 31 ? -1 : 64 * (z + 32) + x + 32)
 const source = readFileSync(
-  new URL('./terrain7.js', import.meta.resolve('@myaiworld/game-core')),
+  new URL('./terrain8.js', import.meta.resolve('@myaiworld/game-core')),
   'utf8',
 )
 assert.equal(
   createHash('sha256').update(source).digest('hex'),
-  'aec40ee435edbd1f897f77113b50cf893f2982f63da3804446ee5a4b5a3c3094',
+  '25b4b7cb27d24e55224ff7f12e3d974311212b2771bc0a459e6e148abbe03427',
 )
 const variants = new Map()
 async function variant(w) {
-  if (![19, 20, 21, 24, 25].includes(w)) return replayTerrain7
+  if (![19, 20, 21, 24, 25].includes(w)) return replayTerrain8
   if (variants.has(w)) return variants.get(w)
   let s = source
   const change = (from, to) => {
@@ -58,7 +57,7 @@ async function variant(w) {
       'if (!enabled && p.flow.outlet?.side === (side ^ 1))',
     )
   const fn = (await import('data:text/javascript;base64,' + Buffer.from(s).toString('base64')))
-    .replayTerrain7
+    .replayTerrain8
   variants.set(w, fn)
   return fn
 }
@@ -95,21 +94,19 @@ function setup(g) {
     [24, 25, 32, 64, 128, 230].map((t) => cells.filter((p) => p.t <= t).length),
     [401, 417, 541, 1121, 2315, 4096],
   )
-  const bytes = (...x) => B('PW42/' + [g, ...x].join('/'))
+  const bytes = (...x) => B('PW43/' + [g, ...x].join('/'))
   const salt = bytes('world'),
     land = bytes('land')
   const lottery = (t, future = 0) =>
     B(
-      'MAW/map/37',
+      'MAW/map/43',
       t ? salt : zero,
       le(t),
       zero,
       bytes(t, future, 'G0'),
-      bytes(t, future, 'G2'),
-      bytes(t, future, 'B'),
-      bytes(t, future, 'tail').subarray(0, 16),
+      bytes(t, future, 'G1'),
     )
-  // Synthetic accepted harvest notifications. Confirmation height is checked, never hashed.
+  // Synthetic accepted harvest notifications. Heights relative to close H are checked, never hashed.
   function events(w, t) {
     if (!w || (t !== 25 && !(w === 26 && t > 25 && t <= 225 && (t - 25) % 8 === 0))) return []
     const base = w <= 18 ? w : 8
@@ -123,8 +120,8 @@ function setup(g) {
           : T === 0
             ? 1 + Math.floor((2 * j) / K)
             : T === 1
-              ? 1 + Math.floor((7 * j) / K)
-              : 6 + Math.floor((2 * j) / K)
+              ? 1 + Math.floor((4 * j) / K)
+              : 3 + Math.floor((2 * j) / K)
       const who = bytes('account', w === 27 ? 1 : 0, j % P)
       const id = B(who, le(t), le(j))
       return { id, source: land, type: 3, b: 1, c, result: bytes('harvest', t, j) }
@@ -138,9 +135,9 @@ function setup(g) {
       if (
         !e.source.equals(land) ||
         e.type !== 3 ||
-        e.b < 0 ||
+        e.b < 1 ||
         e.b > e.c ||
-        e.c >= 8 ||
+        e.c >= 5 ||
         sent.has(key) ||
         sent.size >= 64
       )
@@ -153,7 +150,7 @@ function setup(g) {
   function seed(w, t, future = 0, override) {
     const S = lottery(t, future),
       X = fold(override ?? events(w, t))
-    return { S, L: B('MAW/terrain/37', S, X), X }
+    return { S, L: B('MAW/terrain/43', S, X), X }
   }
   // Slots follow the deployment order. Translate the whole constellation, not individual cells.
   const offsets = [-85, 0, 85]
@@ -357,10 +354,10 @@ function play(
   make,
   { future = 0, limit = 230, override, reverse = false, mutate = false } = {},
 ) {
-  const state = make(z.centers, stock)
+  const state = make(z.centers)
   const rows = Array(4096),
     history = [],
-    pool = [...stock]
+    generated = [0, 0]
   let obs,
     launch,
     changed = 0
@@ -385,8 +382,8 @@ function play(
       rows[p.i] = r
       written.push([p.i, r])
     }
-    for (const r of got.values()) for (let j = 0; j < 2; j++) pool[j] -= r.initial[j]
-    assert.deepEqual(pool, state.remaining())
+    for (const r of got.values()) for (let j = 0; j < 2; j++) generated[j] += r.initial[j]
+    assert.deepEqual(generated, state.generated())
     if (mutate && t === 24) {
       // Mutating snapshots should never affect subsequent terrain. Deplete all returned stocks.
       for (const r of rows)
@@ -396,10 +393,10 @@ function play(
           r.weather = 'storm'
         }
     }
-    if (limit === 230) history.push(checkpoint([t, written, pool]))
+    if (limit === 230) history.push(checkpoint([t, written, generated]))
     if (t === 24 && w === 8 && !future && limit === 230) obs = observe(z, rows)
   }
-  return { rows, history, pool, obs, launch, changed }
+  return { rows, history, generated, obs, launch, changed }
 }
 function compact(p) {
   return [
@@ -421,8 +418,8 @@ function compact(p) {
 }
 async function run(g, prefix, pilot = false) {
   const z = setup(g),
-    primary = play(z, 8, replayTerrain7),
-    control = play(z, 0, replayTerrain7)
+    primary = play(z, 8, replayTerrain8),
+    control = play(z, 0, replayTerrain8)
   const sample = {
     g,
     lat: z.lat,
@@ -448,7 +445,7 @@ async function run(g, prefix, pilot = false) {
       ...score(z, p.rows, w),
       vs0: compare(z, p.rows, control.rows),
       vs8: compare(z, p.rows, primary.rows),
-      pool: p.pool,
+      generated: p.generated,
       launch: p.launch,
       changed: p.changed,
       history: p.history,
@@ -460,28 +457,29 @@ async function run(g, prefix, pilot = false) {
     const first = sample.worlds[w]
     for (let j = w + 1; j <= w + 2; j++) assert.deepEqual(sample.worlds[j].history, first.history)
   }
-  const same = play(z, 8, replayTerrain7, { reverse: true })
+  const same = play(z, 8, replayTerrain8, { reverse: true })
   assert.deepEqual(same.rows, primary.rows)
   assert.deepEqual(same.history, primary.history)
   const events = z.events(8, 25)
-  const original = play(z, 8, replayTerrain7, { limit: 25 })
-  const extra = { ...events[0], id: B('outside'), c: 8 }
+  const original = play(z, 8, replayTerrain8, { limit: 25 })
+  const extra = { ...events[0], id: B('outside'), c: 5 }
   for (const alternative of [
     [...events, ...events],
     [...events, extra],
+    [...events, { ...extra, b: 0, c: 1 }],
     [...events, { ...extra, c: 3, type: 99 }],
   ]) {
-    const check = play(z, 8, replayTerrain7, { limit: 25, override: alternative })
+    const check = play(z, 8, replayTerrain8, { limit: 25, override: alternative })
     assert.deepEqual(check.rows, original.rows)
   }
   // Negative control: ambient weather and harvested balances are outside the replay interface.
-  const external = play(z, 8, replayTerrain7, { limit: 25, mutate: true })
+  const external = play(z, 8, replayTerrain8, { limit: 25, mutate: true })
   for (const p of z.batches[25]) assert.deepEqual(external.rows[p.i], original.rows[p.i])
-  assert.deepEqual(external.pool, original.pool)
+  assert.deepEqual(external.generated, original.generated)
   const future = (w, f) => z.batches[25].map((c) => shape(f.rows[c.i]))
   for (let f = 1; f <= (pilot ? 2 : 32); f++) {
-    const a = play(z, 0, replayTerrain7, { limit: 25, future: f }),
-      b = play(z, 8, replayTerrain7, { limit: 25, future: f })
+    const a = play(z, 0, replayTerrain8, { limit: 25, future: f }),
+      b = play(z, 8, replayTerrain8, { limit: 25, future: f })
     assert.equal(a.launch[0], b.launch[0])
     if (f === 1 && !pilot) assert.deepEqual(b.launch, sample.worlds.find((r) => r.w === 28).launch)
     sample.future.push([future(0, a), future(8, b)])
@@ -505,7 +503,7 @@ function cross() {
   for (const [g, z] of setups.entries()) {
     for (const [a, other] of setups.entries()) {
       const input = { ...z, seed: () => other.seed(8, 25) }
-      const result = play(input, 8, replayTerrain7, { limit: 25 })
+      const result = play(input, 8, replayTerrain8, { limit: 25 })
       const batch = z.batches[25].map((p) => result.rows[p.i])
       rows.push(
         [
@@ -526,7 +524,7 @@ function outcomes() {
   for (let g = 0; g < 64; g++) {
     const z = setup(g)
     for (let f = 1; f <= 32; f++) {
-      const { rows } = play(z, 8, replayTerrain7, { limit: 25, future: f })
+      const { rows } = play(z, 8, replayTerrain8, { limit: 25, future: f })
       for (const { i } of z.batches[25]) {
         const p = rows[i]
         out.push([g, i, f, shape(p), p.heightDm, checkpoint(p)])
@@ -538,8 +536,8 @@ function outcomes() {
 const [prefix, start, end] = process.argv.slice(2)
 if (prefix === '--harvest') {
   const z = setup(Number(start))
-  const a = play(z, 0, replayTerrain7)
-  const b = play(z, 0, replayTerrain7, { override: z.events(8, 25).slice(0, 1) })
+  const a = play(z, 0, replayTerrain8)
+  const b = play(z, 0, replayTerrain8, { override: z.events(8, 25).slice(0, 1) })
   assert.deepEqual(a.history.slice(0, 25), b.history.slice(0, 25))
   assert.equal(a.launch[0], b.launch[0])
   assert.equal(b.changed, 16)
